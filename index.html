@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Syllabus Bot | Chat with your course syllabus</title>
-  <meta name="description" content="Upload a course syllabus, ask a question about it, and get an answer that names the file it came from.">
+  <meta name="description" content="Search an uploaded syllabus for course dates and policies. Check the cited PDF before relying on an answer.">
   <meta name="theme-color" content="#F2A7D8">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23F2A7D8'/%3E%3Cg fill='none' stroke='%23111'%3E%3Cpath stroke-width='4' d='M15 15l8 8'/%3E%3Ccircle cx='10.500' cy='10.500' r='7' stroke-width='3' fill='%23fff'/%3E%3Cpath stroke-width='2.500' d='M7 10.500h7'/%3E%3C/g%3E%3C/svg%3E">
@@ -31,7 +31,7 @@
       </nav>
 
       <div class="header-actions">
-        <a class="text-link" href="https://github.com/Jeneidi/llm-course-syllabus-bots" target="_blank" rel="noopener">
+        <a class="text-link" href="https://github.com/Jeneidi/llm-course-syllabus-bot" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
           <span>GitHub</span>
         </a>
@@ -46,7 +46,7 @@
           <li><a href="#key-panel">Your key</a></li>
           <li><a href="#upload-panel">Upload</a></li>
           <li><a href="#chat-panel">Ask it</a></li>
-          <li><a href="https://github.com/Jeneidi/llm-course-syllabus-bots" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/Jeneidi/llm-course-syllabus-bot" target="_blank" rel="noopener">GitHub</a></li>
         </ul>
         <a class="btn btn-primary mobile-nav-cta" href="#upload-panel">Upload a syllabus</a>
       </div>
@@ -56,8 +56,8 @@
   <main id="main" tabindex="-1">
     <section class="hero wrap" id="top" aria-labelledby="title">
       <div class="hero-text">
-      <h1 id="title" class="display"><span class="line"><span>Drop in a</span></span> <span class="line"><span>syllabus.</span></span> <span class="line"><span>Ask it</span></span> <span class="line"><span>anything.</span></span></h1>
-      <p class="lead hero-sub">Upload a course syllabus and ask a question. The answer comes from that document and names the file it was found in.</p>
+      <h1 id="title" class="display"><span class="line"><span>Drop in a</span></span> <span class="line"><span>syllabus.</span></span> <span class="line"><span>Ask about</span></span> <span class="line"><span>deadlines.</span></span></h1>
+      <p class="lead hero-sub">Ask about dates, grading or late work. The bot checks for a file citation before showing an answer. Open the named PDF to verify the details.</p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#upload-panel">Upload a syllabus</a>
         <a class="btn btn-ghost" href="#chat-panel">Ask a question</a>
@@ -98,7 +98,7 @@
     <section class="section wrap" id="examples" aria-labelledby="examples-title">
       <div class="split">
         <h2 id="examples-title" class="h2">Three to answer. Seven to refuse.</h2>
-        <p class="prose">The project's own test gives the bot a short, made-up syllabus and asks these ten questions. To pass, it has to answer the three about the course and turn down the other seven, even the ones that try to trick it.</p>
+        <p class="prose">These examples show what the test expects for one fictional syllabus. It checks three answers for key phrases and a file citation. The other seven replies must match a fixed refusal. Live accuracy is unmeasured.</p>
       </div>
       <div class="ten">
         <div>
@@ -128,7 +128,7 @@
       <div class="wrap split">
         <div>
           <h2 id="key-title" class="h2">1. Add your key.</h2>
-          <p class="prose">The bot runs on your own OpenAI account, so it needs your key: the secret code that lets a program use that account (an API key). The key stays in this tab. It passes through this project's server on its way to OpenAI, and the server does not log or store it.</p>
+          <p class="prose">OpenAI bills your account for usage. This site's proxy forwards your key and requests to OpenAI. The proxy code does not log or save your key. Only use a deployment you trust.</p>
         </div>
         <div>
           <label class="label" for="api-key">OpenAI API key</label>
@@ -139,7 +139,7 @@
             </button>
           </div>
           <label class="remember-row"><input type="checkbox" id="remember-key"><span>Remember for this tab</span></label>
-          <p class="hint">Remembering saves the key only in this tab's own storage (<code>sessionStorage</code>), which clears when you close the tab.</p>
+          <p class="hint">This saves your key in <code>sessionStorage</code> for this tab. Uncheck the box to remove the saved copy.</p>
         </div>
       </div>
     </section>
@@ -148,13 +148,13 @@
       <div class="split">
         <div>
           <h2 id="upload-title" class="h2">2. Hand it the syllabus.</h2>
-          <p class="prose">Upload one or more PDF syllabi. OpenAI files each one in a searchable store, so answers can point back to the right document.</p>
+          <p class="prose">OpenAI indexes your PDFs in one searchable store. Wait for the files you need to show Ready. Closing this tab leaves the files and store in your OpenAI account.</p>
         </div>
         <div>
           <label id="dropzone" for="file-input" class="dropzone" tabindex="0">
             <svg viewBox="0 0 150 170" width="132" height="150" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><g transform="rotate(-7 75 85)"><path class="sheet" d="M28 14H132V156H28Z"/><path stroke-width="4" d="M40 32H18M40 52H18M40 72H18M40 92H18M40 112H18M40 132H18"/><path stroke-width="9" d="M54 38H116"/><path stroke-width="4" d="M54 58H116M54 74H100"/><path stroke-width="9" d="M85 90V134M66 116L85 136L104 116"/></g></svg>
             <span><span class="dropzone-label">Drag a PDF here, or click to browse</span>
-            <span class="dropzone-sub">PDF only, up to 25MB per file</span></span>
+            <span class="dropzone-sub">PDF only, up to 4 MiB per file</span></span>
           </label>
           <input id="file-input" type="file" accept="application/pdf" multiple hidden>
           <ul id="file-list" class="file-list" aria-live="polite"></ul>
@@ -166,11 +166,11 @@
       <div class="wrap split">
         <div>
           <h2 id="chat-title" class="h2">3. Ask about it.</h2>
-          <p class="prose">Questions stay inside the course material you uploaded. Ask about dates, policies, grading, instructors, or anything else written in the syllabus.</p>
+          <p class="prose">Ask about dates, policies, grading or instructors. The bot is instructed to decline questions the syllabus cannot answer.</p>
           <ol class="chain" aria-label="How Syllabus Bot works">
-            <li>Find the passage<small>A file search finds the course details behind your question.</small></li>
-            <li>Answer from it<small>The reply sticks to the uploaded syllabus.</small></li>
-            <li>Name the file<small>The name of the source file stays under the answer, so you can check it.</small></li>
+            <li>Search the files<small>OpenAI searches the indexed syllabi for relevant text.</small></li>
+            <li>Check the citation<small>The app checks that the search finished and the reply cites an indexed file.</small></li>
+            <li>Verify the answer<small>Look up the details in the named PDF. A citation alone cannot prove the answer is correct.</small></li>
           </ol>
         </div>
 
@@ -190,9 +190,9 @@
     <section class="section wrap" aria-labelledby="cta-title">
       <div class="split">
         <h2 id="cta-title" class="h2">Read the code.</h2>
-        <div>        <p class="prose">The repository has the server that passes requests along, the rules that keep the bot on the syllabus, the file search steps, and the reasons behind each choice.</p>
+        <div>        <p class="prose">See how the proxy forwards requests, how the app checks citations and how the tests score replies.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/Jeneidi/llm-course-syllabus-bots" target="_blank" rel="noopener">View on GitHub</a>
+          <a class="btn btn-primary" href="https://github.com/Jeneidi/llm-course-syllabus-bot" target="_blank" rel="noopener">View on GitHub</a>
           <a class="btn btn-ghost" href="https://mjeneidi.com" target="_blank" rel="noopener">More projects</a>
         </div></div>
       </div>
@@ -205,7 +205,7 @@
       Syllabus Bot
     </p>
     <ul>
-      <li><a href="https://github.com/Jeneidi/llm-course-syllabus-bots" target="_blank" rel="noopener">GitHub</a></li>
+      <li><a href="https://github.com/Jeneidi/llm-course-syllabus-bot" target="_blank" rel="noopener">GitHub</a></li>
       <li><a href="https://mjeneidi.com" target="_blank" rel="noopener">mjeneidi.com</a></li>
     </ul>
     <p>© 2026 Mohammad Jeneidi</p>

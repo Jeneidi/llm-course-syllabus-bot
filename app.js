@@ -1,18 +1,17 @@
-import { SYSTEM_INSTRUCTIONS } from './prompts.js';
+import { questionRequest, extractAnswer } from './prompts.js';
 import { marked } from 'https://esm.sh/marked';
 import DOMPurify from 'https://esm.sh/dompurify';
 
 const API_BASE = '/api/openai';
-const CHAT_MODEL = 'gpt-4o-mini';
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const POLL_INTERVAL_MS = 1500;
 const POLL_MAX_ATTEMPTS = 60;
 
 const state = {
   apiKey: '',
-  vectorStoreId: null,
+  store: null,
   lastResponseId: null,
-  readyFileCount: 0,
+  readyFiles: new Set(),
 };
 
 const el = {
@@ -116,15 +115,17 @@ async function describeError(res) {
   }
 }
 
-async function ensureVectorStore() {
-  if (state.vectorStoreId) return state.vectorStoreId;
-  const store = await apiFetch('/vector_stores', {
+function ensureVectorStore() {
+  // All simultaneous uploads wait for the same store. A failed creation can retry.
+  state.store ??= apiFetch('/vector_stores', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: `syllabus-bot-${Date.now()}` }),
+  }).catch(err => {
+    state.store = null;
+    throw err;
   });
-  state.vectorStoreId = store.id;
-  return store.id;
+  return state.store;
 }
 
 function handleFiles(fileList) {
@@ -166,7 +167,7 @@ async function ingestFile(file) {
   const row = addFileRow(file.name, 'uploading', 'Uploading');
   try {
     if (!state.apiKey) throw new Error('Add your OpenAI API key first.');
-    const vectorStoreId = await ensureVectorStore();
+    const { id: vectorStoreId } = await ensureVectorStore();
 
     const form = new FormData();
     form.append('file', file);
@@ -182,7 +183,7 @@ async function ingestFile(file) {
 
     await pollFileReady(vectorStoreId, uploaded.id);
     updateFileRow(row, 'ready', 'Ready');
-    state.readyFileCount += 1;
+    state.readyFiles.add(uploaded.id);
     setStatusPill('Ready', 'ready');
     setChatEnabled(true);
   } catch (err) {
@@ -212,7 +213,7 @@ async function onSubmitMessage(e) {
   e.preventDefault();
   const question = el.chatInput.value.trim();
   if (!question) return;
-  if (!state.vectorStoreId || state.readyFileCount === 0) {
+  if (!state.readyFiles.size) {
     appendChatMessage('error', 'Upload and index a syllabus before asking a question.');
     return;
   }
@@ -222,32 +223,21 @@ async function onSubmitMessage(e) {
   setChatEnabled(false);
   setStatusPill('Thinking…', 'busy');
   const bubble = appendChatMessage('pending', 'Thinking...');
-  let started = false;
 
   try {
-    const payload = {
-      model: CHAT_MODEL,
-      input: question,
-      instructions: SYSTEM_INSTRUCTIONS,
-      tools: [{ type: 'file_search', vector_store_ids: [state.vectorStoreId] }],
-    };
+    const store = await state.store;
+    const payload = questionRequest(store.id, question);
     if (state.lastResponseId) payload.previous_response_id = state.lastResponseId;
 
-    const finalResponse = await streamResponse(payload, (delta) => {
-      if (!started) {
-        started = true;
-        bubble.className = 'msg bot';
-        bubble.textContent = '';
-      }
-      bubble.textContent += delta;
-      el.chatLog.scrollTop = el.chatLog.scrollHeight;
+    const response = await apiFetch('/responses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     });
-
-    state.lastResponseId = finalResponse.id;
-    const { text, sources } = extractAnswer(finalResponse);
+    const { text, sources } = extractAnswer(response, state.readyFiles);
+    state.lastResponseId = response.id;
     bubble.className = 'msg bot';
-    if (text) bubble.innerHTML = renderMarkdown(text);
-    else bubble.textContent = '(no answer returned)';
+    bubble.innerHTML = renderMarkdown(text);
     appendSources(bubble, sources);
   } catch (err) {
     bubble.remove();
@@ -257,60 +247,6 @@ async function onSubmitMessage(e) {
     setStatusPill('Ready', 'ready');
     el.chatInput.focus();
   }
-}
-
-async function streamResponse(payload, onDelta) {
-  if (!state.apiKey) throw new Error('Add your OpenAI API key first.');
-  const res = await fetch(`${API_BASE}/responses`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${state.apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ ...payload, stream: true }),
-  });
-  if (!res.ok) throw new Error(await describeError(res));
-
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  let finalResponse = null;
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop();
-    for (const line of lines) {
-      if (!line.startsWith('data: ')) continue;
-      const event = JSON.parse(line.slice(6));
-      if (event.type === 'response.output_text.delta') onDelta(event.delta);
-      else if (event.type === 'response.completed') finalResponse = event.response;
-      else if (event.type === 'response.failed' || event.type === 'error') {
-        throw new Error(event.response?.error?.message || event.message || 'stream error');
-      }
-    }
-  }
-
-  if (!finalResponse) throw new Error('stream ended without a completed response');
-  return finalResponse;
-}
-
-function extractAnswer(response) {
-  const message = (response.output || []).find((item) => item.type === 'message');
-  if (!message) return { text: '', sources: [] };
-  const part = (message.content || []).find((c) => c.type === 'output_text') || message.content?.[0];
-  const text = part?.text || '';
-  const seen = new Set();
-  const sources = [];
-  for (const ann of part?.annotations || []) {
-    if (ann.type === 'file_citation' && ann.filename && !seen.has(ann.filename)) {
-      seen.add(ann.filename);
-      sources.push(ann.filename);
-    }
-  }
-  return { text, sources };
 }
 
 function appendChatMessage(kind, text, sources) {

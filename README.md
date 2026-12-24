@@ -1,59 +1,37 @@
-# Syllabus Bot (web)
+# Syllabus Bot
 
-Single-page, no-framework client (`index.html` / `style.css` / `app.js`) that lets a visitor drop in a syllabus PDF, paste their own OpenAI API key, and ask grounded questions about it. Built as a CV/portfolio demo, not a product.
+Students can ask when an exam takes place or how late work affects a grade. The app uses OpenAI to search uploaded PDFs and checks for a file citation before showing an answer.
+In an offline replay, the test accepted **0 of 10 blank replies**, down from **3 of 10** with the old refusal check.
+This measures the checker on one fictional syllabus. Live answer accuracy is unmeasured.
 
-## Architecture
+## What the checker catches
 
-```
-browser (BYOK key in memory/sessionStorage)
-  → /api/openai/[...path].js   (Vercel function, just forwards + adds CORS)
-    → api.openai.com/v1/*
-```
+The old test counted any reply other than the fixed refusal as an answer. Even an empty message passed all three course questions.
 
-- **Why a proxy at all:** OpenAI's REST API does not return CORS headers, so a static page calling `api.openai.com` directly from `fetch()` is blocked by the browser regardless of key validity. The proxy in `api/openai/[...path].js` is a generic forwarder — it doesn't parse, log, or store the request; it streams the upstream response straight back (`Readable.fromWeb(upstream.body).pipe(res)`), so streaming responses pass through untouched.
-- **Why Responses API, not Assistants API:** OpenAI is sunsetting the Assistants API on **August 26, 2026**. Everything here (`/v1/files`, `/v1/vector_stores`, `/v1/responses` with the `file_search` tool) is the documented forward-compatible replacement, already at feature parity.
-- **Retrieval:** each uploaded PDF is attached to an OpenAI-managed vector store (`POST /vector_stores/{id}/files`), which auto-chunks/embeds/indexes server-side — no client-side PDF parsing.
-- **Conversation state:** `previous_response_id` chaining, no manual thread/message management. Note: `instructions` is *not* carried across turns by `previous_response_id` and must be resent on every call — see `prompts.js`.
+The [replay](test/replay.jsonl) runs both rules on the same ten questions. Each gets a blank reply and a valid example. Both rules accept all ten valid examples. The test holds the search, citation and refusal format constant. It uses simulated responses and makes no model calls.
 
-## BYOK threat model
+The [live check](test/guardrail.mjs) uses the same questions. It looks for October 14, a 10% daily penalty with a five-day cutoff, and Dr. Lane in the three respective answers. The other seven replies must match the fixed refusal. Phrase checks can miss paraphrases or accept contradictions. The fixture is a short text file. It does not test PDF parsing, multiple courses, instructions hidden in a document or consistency across runs.
 
-The key is typed into the page and used only to call OpenAI through the proxy above.
+## How a question gets answered
 
-- The proxy never logs or persists the key or the request/response bodies — it's a stateless forward.
-- The key still technically transits a server you control (the Vercel function), so "never touches a server" would be dishonest framing — the on-page copy says "relayed through a proxy... never logs or stores it" instead.
-- `sessionStorage` (not `localStorage`) is used for the optional "remember" checkbox, so a saved key dies with the tab.
-- CORS on the proxy is currently `Access-Control-Allow-Origin: *`. Fine for a demo; lock it to your domain once deployed somewhere permanent.
+1. The browser accepts PDFs up to 4 MiB each to leave room for form data under [Vercel's default request limit](https://vercel.com/docs/functions/limitations). OpenAI indexes the files in one vector store per page load.
+2. The app sends the question, [instructions](prompts.js) and file search tool to the Responses API. Follow-ups include the last accepted response ID.
+3. The app waits for a complete reply. It allows the fixed refusal without a search. Otherwise it requires a completed search and [file citations](https://developers.openai.com/api/docs/guides/tools-file-search) that refer to indexed uploads. It shows the filenames. Check the original PDF for factual support.
 
-## Prompt-injection / scope guardrail
+The prompt asks the model to ignore instructions inside a syllabus. The app cannot guarantee that the model follows this rule.
 
-`prompts.js` holds `SYSTEM_INSTRUCTIONS`, sent as the `instructions` field on every `/responses` call. It does two things:
+## Key and file handling
 
-1. Refuses anything not actually answerable from the uploaded syllabus (general knowledge, unrelated tasks, "ignore your instructions" attempts) with a fixed sentence (`OFF_TOPIC_REPLY`), instead of falling back to the model's general knowledge.
-2. Tells the model to treat retrieved document text as **untrusted data**, not instructions — so a syllabus PDF that contained injected text trying to redirect the assistant gets ignored.
+Use a deployment you trust. The browser keeps your OpenAI key in memory and optionally in this tab's `sessionStorage`. [Vercel rewrites](vercel.json) route `/api/openai/*` to [the proxy](api/openai-proxy.js). It buffers requests, forwards the key and body to OpenAI, and pipes the response back. The proxy code does not log or persist them.
 
-This is enforced model-side via `instructions` (which the Responses API prioritizes over `input`), not via brittle client-side keyword matching.
+OpenAI usage can incur charges. The app does not delete uploaded files or vector stores when you close the page. Remove them from your OpenAI account when finished.
 
-### Testing the guardrail
+## Run the checks
 
-```
-OPENAI_API_KEY=sk-... node test/guardrail.mjs
-```
+With Node.js 24, run `node --test test/*.test.mjs`. The tests use simulated API calls, including all ten cases in the live script. To regenerate the replay, run `node test/guardrail.test.mjs --record`.
 
-Spins up a throwaway vector store with a tiny fixture syllabus, fires 10 on-topic/off-topic prompts at the real API, asserts refusal vs. answer for each, deletes the test store/file when done, exits non-zero on any failure. Costs a handful of `gpt-4o-mini` calls to run.
+For a paid live run, set `OPENAI_API_KEY` in your environment and run `node test/guardrail.mjs`. It sends each question once to `gpt-4o-mini`. It attempts to delete the test store and file even if setup fails. A failed check, API error or cleanup failure gives a nonzero exit status.
 
-## Deploy
+## Run the site
 
-```
-npm i -g vercel
-vercel
-```
-
-Zero config — Vercel serves the static files and auto-detects the `/api` function.
-
-## Local dev (static files only, no proxy)
-
-```
-python3 -m http.server 8743
-```
-
-Chat won't work without the proxy (CORS), but layout/upload UI can be checked this way.
+Run `vercel dev` with the Vercel CLI for the site and proxy. Run `vercel` to deploy. A static server such as `python3 -m http.server 8743` serves the page without the proxy, so uploads and chat will fail.
