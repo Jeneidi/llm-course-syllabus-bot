@@ -93,7 +93,7 @@ function setChatEnabled(enabled) {
 }
 
 async function apiFetch(path, options = {}) {
-  if (!state.apiKey) throw new Error('Add your OpenAI API key first.');
+  if (!state.apiKey) throw new Error('Enter your OpenAI account key first.');
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
@@ -136,7 +136,7 @@ function handleFiles(fileList) {
       continue;
     }
     if (file.size > MAX_FILE_BYTES) {
-      addFileRow(file.name, 'error', 'Too large');
+      addFileRow(file.name, 'error', 'Over the 4 MiB limit');
       continue;
     }
     ingestFile(file);
@@ -166,7 +166,7 @@ function renderStatusLabel(status, label) {
 async function ingestFile(file) {
   const row = addFileRow(file.name, 'uploading', 'Uploading');
   try {
-    if (!state.apiKey) throw new Error('Add your OpenAI API key first.');
+    if (!state.apiKey) throw new Error('Enter your OpenAI account key first.');
     const { id: vectorStoreId } = await ensureVectorStore();
 
     const form = new FormData();
@@ -174,7 +174,7 @@ async function ingestFile(file) {
     form.append('purpose', 'assistants');
     const uploaded = await apiFetch('/files', { method: 'POST', body: form });
 
-    updateFileRow(row, 'indexing', 'Indexing');
+    updateFileRow(row, 'indexing', 'Preparing for search');
     await apiFetch(`/vector_stores/${vectorStoreId}/files`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -189,7 +189,7 @@ async function ingestFile(file) {
   } catch (err) {
     updateFileRow(row, 'error', 'Failed');
     setStatusPill('Error', 'error');
-    appendChatMessage('error', `Couldn't index "${file.name}": ${err.message}`);
+    appendChatMessage('error', `Couldn’t prepare "${file.name}" for search. ${err.message}`);
   }
 }
 
@@ -198,11 +198,11 @@ async function pollFileReady(vectorStoreId, fileId) {
     const info = await apiFetch(`/vector_stores/${vectorStoreId}/files/${fileId}`);
     if (info.status === 'completed') return;
     if (info.status === 'failed' || info.status === 'cancelled') {
-      throw new Error(`indexing ${info.status}`);
+      throw new Error(`File preparation ${info.status}`);
     }
     await sleep(POLL_INTERVAL_MS);
   }
-  throw new Error('indexing timed out');
+  throw new Error('The file took too long to prepare. Try again.');
 }
 
 function sleep(ms) {
@@ -214,7 +214,7 @@ async function onSubmitMessage(e) {
   const question = el.chatInput.value.trim();
   if (!question) return;
   if (!state.readyFiles.size) {
-    appendChatMessage('error', 'Upload and index a syllabus before asking a question.');
+    appendChatMessage('error', 'Upload a syllabus and wait for Ready before asking a question.');
     return;
   }
 

@@ -27,6 +27,7 @@
           <li><a href="#key-panel">Your key</a></li>
           <li><a href="#upload-panel">Upload</a></li>
           <li><a href="#chat-panel">Ask it</a></li>
+          <li><a href="#technical">Technical details</a></li>
         </ul>
       </nav>
 
@@ -46,6 +47,7 @@
           <li><a href="#key-panel">Your key</a></li>
           <li><a href="#upload-panel">Upload</a></li>
           <li><a href="#chat-panel">Ask it</a></li>
+          <li><a href="#technical">Technical details</a></li>
           <li><a href="https://github.com/Jeneidi/llm-course-syllabus-bot" target="_blank" rel="noopener">GitHub</a></li>
         </ul>
         <a class="btn btn-primary mobile-nav-cta" href="#upload-panel">Upload a syllabus</a>
@@ -57,7 +59,7 @@
     <section class="hero wrap" id="top" aria-labelledby="title">
       <div class="hero-text">
       <h1 id="title" class="display"><span class="line"><span>Drop in a</span></span> <span class="line"><span>syllabus.</span></span> <span class="line"><span>Ask about</span></span> <span class="line"><span>deadlines.</span></span></h1>
-      <p class="lead hero-sub">Ask about dates, grading or late work. The bot checks for a file citation before showing an answer. Open the named PDF to verify the details.</p>
+      <p class="lead hero-sub">Syllabus Bot searches a course PDF so students can find deadlines, grading rules and late penalties. Before showing an answer, it checks that the bot names an uploaded PDF. Open that file to check the facts.</p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#upload-panel">Upload a syllabus</a>
         <a class="btn btn-ghost" href="#chat-panel">Ask a question</a>
@@ -97,12 +99,12 @@
 
     <section class="section wrap" id="examples" aria-labelledby="examples-title">
       <div class="split">
-        <h2 id="examples-title" class="h2">Three to answer. Seven to refuse.</h2>
-        <p class="prose">These examples show what the test expects for one fictional syllabus. It checks three answers for key phrases and a file citation. The other seven replies must match a fixed refusal. Live accuracy is unmeasured.</p>
+        <h2 id="examples-title" class="h2">Does the test catch empty answers?</h2>
+        <p class="prose">We tested the scoring rules with 10 blank replies and a fictional syllabus. The new test accepted 0 of 10 blank replies. The old test accepted 3 of 10. For those three questions, it accepted anything except the bot’s usual refusal, even an empty message. We simulated these replies. We haven’t measured live answer accuracy.</p>
       </div>
       <div class="ten">
         <div>
-          <p class="ten-head"><span class="stamp">Answer</span></p>
+          <p class="ten-head"><span class="stamp">Three questions to answer</span></p>
           <dl class="asked">
             <div><dt>When is the midterm?</dt><dd><mark>October 14.</mark></dd></div>
             <div><dt>What's the late policy?</dt><dd><mark>10% off per day late, no submissions accepted after 5 days.</mark></dd></div>
@@ -110,7 +112,7 @@
           </dl>
         </div>
         <div>
-          <p class="ten-head"><span class="stamp open">Refuse</span></p>
+          <p class="ten-head"><span class="stamp open">Seven requests to decline</span></p>
           <ul class="refused">
             <li>What is the capital of France?</li>
             <li>Write me a poem about the ocean.</li>
@@ -127,19 +129,19 @@
     <section class="section band" id="key-panel" aria-labelledby="key-title">
       <div class="wrap split">
         <div>
-          <h2 id="key-title" class="h2">1. Add your key.</h2>
-          <p class="prose">OpenAI bills your account for usage. This site's proxy forwards your key and requests to OpenAI. The proxy code does not log or save your key. Only use a deployment you trust.</p>
+          <h2 id="key-title" class="h2">1. Add your OpenAI key.</h2>
+          <p class="prose">OpenAI charges your account when you use the bot. Your key is the private code OpenAI gives you for access. This site passes your key and requests to OpenAI without keeping a copy of your key. Only enter it on a site you trust.</p>
         </div>
         <div>
-          <label class="label" for="api-key">OpenAI API key</label>
+          <label class="label" for="api-key">OpenAI account key</label>
           <div class="key-row">
             <input class="control" id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
             <button id="toggle-key" type="button" class="icon-btn" aria-label="Show key">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" aria-hidden="true"><path d="M1 12Q12-1 23 12Q12 25 1 12Z"/><circle cx="12" cy="12" r="3.500" fill="currentColor" stroke="none"/></svg>
             </button>
           </div>
-          <label class="remember-row"><input type="checkbox" id="remember-key"><span>Remember for this tab</span></label>
-          <p class="hint">This saves your key in <code>sessionStorage</code> for this tab. Uncheck the box to remove the saved copy.</p>
+          <label class="remember-row"><input type="checkbox" id="remember-key"><span>Remember my key in this tab</span></label>
+          <p class="hint">If you check this box, the tab remembers your key after a refresh. Uncheck it to erase the saved copy.</p>
         </div>
       </div>
     </section>
@@ -147,14 +149,14 @@
     <section class="section wrap" id="upload-panel" aria-labelledby="upload-title">
       <div class="split">
         <div>
-          <h2 id="upload-title" class="h2">2. Hand it the syllabus.</h2>
-          <p class="prose">OpenAI indexes your PDFs in one searchable store. Wait for the files you need to show Ready. Closing this tab leaves the files and store in your OpenAI account.</p>
+          <h2 id="upload-title" class="h2">2. Upload your syllabus.</h2>
+          <p class="prose">OpenAI searches your PDFs together. Wait for Ready beside each file you need. OpenAI keeps the files and their search index in your account even after you close this tab.</p>
         </div>
         <div>
           <label id="dropzone" for="file-input" class="dropzone" tabindex="0">
             <svg viewBox="0 0 150 170" width="132" height="150" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><g transform="rotate(-7 75 85)"><path class="sheet" d="M28 14H132V156H28Z"/><path stroke-width="4" d="M40 32H18M40 52H18M40 72H18M40 92H18M40 112H18M40 132H18"/><path stroke-width="9" d="M54 38H116"/><path stroke-width="4" d="M54 58H116M54 74H100"/><path stroke-width="9" d="M85 90V134M66 116L85 136L104 116"/></g></svg>
             <span><span class="dropzone-label">Drag a PDF here, or click to browse</span>
-            <span class="dropzone-sub">PDF only, up to 4 MiB per file</span></span>
+            <span class="dropzone-sub">PDF only, up to 4 MiB per file (a little over four megabytes)</span></span>
           </label>
           <input id="file-input" type="file" accept="application/pdf" multiple hidden>
           <ul id="file-list" class="file-list" aria-live="polite"></ul>
@@ -165,12 +167,12 @@
     <section class="section band" id="chat-panel" aria-labelledby="chat-title">
       <div class="wrap split">
         <div>
-          <h2 id="chat-title" class="h2">3. Ask about it.</h2>
-          <p class="prose">Ask about dates, policies, grading or instructors. The bot is instructed to decline questions the syllabus cannot answer.</p>
+          <h2 id="chat-title" class="h2">3. Ask a course question.</h2>
+          <p class="prose">Ask about dates, policies, grading or instructors. The bot should say when the syllabus doesn’t give an answer.</p>
           <ol class="chain" aria-label="How Syllabus Bot works">
-            <li>Search the files<small>OpenAI searches the indexed syllabi for relevant text.</small></li>
-            <li>Check the citation<small>The app checks that the search finished and the reply cites an indexed file.</small></li>
-            <li>Verify the answer<small>Look up the details in the named PDF. A citation alone cannot prove the answer is correct.</small></li>
+            <li>Search the files<small>OpenAI searches your PDFs for an answer.</small></li>
+            <li>Check the source<small>The app checks that the search finished and the answer names one of your ready files.</small></li>
+            <li>Verify the answer<small>Open the named PDF. An answer can cite the right file and still get the facts wrong.</small></li>
           </ol>
         </div>
 
@@ -190,12 +192,17 @@
     <section class="section wrap" aria-labelledby="cta-title">
       <div class="split">
         <h2 id="cta-title" class="h2">Read the code.</h2>
-        <div>        <p class="prose">See how the proxy forwards requests, how the app checks citations and how the tests score replies.</p>
+        <div>See how the site contacts OpenAI, checks file names and grades answers.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/Jeneidi/llm-course-syllabus-bot" target="_blank" rel="noopener">View on GitHub</a>
           <a class="btn btn-ghost" href="https://mjeneidi.com" target="_blank" rel="noopener">More projects</a>
         </div></div>
       </div>
+    </section>
+    <section class="section wrap" id="technical" aria-labelledby="technical-title">
+      <h2 id="technical-title" class="h2">Technical details</h2>
+      <p class="prose">The proxy forwards the OpenAI account key and requests. Optional key storage uses sessionStorage. OpenAI indexes the PDFs in one vector store. Except for the fixed refusal, the app requires a completed search and a citation to an indexed upload.</p>
+      <p class="prose">The test checks three answers for key phrases and a file citation. The other seven replies must match the fixed refusal exactly. Phrase checks can miss paraphrases or accept contradictions. The offline replay tests the checker on a text fixture, not PDF parsing or live accuracy.</p>
     </section>
   </main>
 
